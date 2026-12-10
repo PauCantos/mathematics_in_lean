@@ -39,17 +39,43 @@ example : min a b = min b a := by
     apply min_le_left
 
 example : max a b = max b a := by
-  sorry
+  have h : ∀ x y : ℝ, max x y ≤ max y x := by
+    intro x y
+    apply max_le
+    apply le_max_right
+    apply le_max_left
+  apply le_antisymm
+  apply h
+  apply h
 example : min (min a b) c = min a (min b c) := by
-  sorry
+  apply le_antisymm
+  · apply le_min
+    · exact le_trans (min_le_left _ _) (min_le_left _ _)
+    · apply le_min
+      · exact le_trans (min_le_left _ _) (min_le_right _ _)
+      · apply min_le_right
+  · apply le_min
+    · apply le_min
+      · apply min_le_left
+      · exact le_trans (min_le_right _ _) (min_le_left _ _)
+    · exact le_trans (min_le_right _ _) (min_le_right _ _)
 theorem aux : min a b + c ≤ min (a + c) (b + c) := by
-  sorry
+  apply le_min
+  · linarith [min_le_left a b]
+  · linarith [min_le_right a b]
 example : min a b + c = min (a + c) (b + c) := by
-  sorry
+  apply le_antisymm
+  · apply aux
+  · have h := aux (a + c) (b + c) (-c)
+    rw [add_neg_cancel_right, add_neg_cancel_right] at h
+    linarith
 #check (abs_add : ∀ a b : ℝ, |a + b| ≤ |a| + |b|)
 
 example : |a| - |b| ≤ |a - b| :=
-  sorry
+  by
+  have h := abs_add (a - b) b
+  rw [sub_add_cancel] at h
+  linarith
 end
 
 section
@@ -66,7 +92,11 @@ example : x ∣ x ^ 2 := by
   apply dvd_mul_left
 
 example (h : x ∣ w) : x ∣ y * (x * z) + x ^ 2 + w ^ 2 := by
-  sorry
+  apply dvd_add
+  · apply dvd_add
+    · exact dvd_mul_of_dvd_right (dvd_mul_right x z) y
+    · apply dvd_mul_left
+  · exact dvd_pow h (by norm_num)
 end
 
 section
@@ -78,7 +108,14 @@ variable (m n : ℕ)
 #check (Nat.lcm_zero_left n : Nat.lcm 0 n = 0)
 
 example : Nat.gcd m n = Nat.gcd n m := by
-  sorry
+  apply Nat.dvd_antisymm
+  · apply Nat.dvd_gcd
+    · apply Nat.gcd_dvd_right
+    · apply Nat.gcd_dvd_left
+  · apply Nat.dvd_gcd
+    · apply Nat.gcd_dvd_right
+    · apply Nat.gcd_dvd_left
+
 end
 
 

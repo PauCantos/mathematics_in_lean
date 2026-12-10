@@ -58,19 +58,54 @@ example : x < |y| → x < y ∨ x < -y := by
 namespace MyAbs
 
 theorem le_abs_self (x : ℝ) : x ≤ |x| := by
-  sorry
+  rcases le_or_gt 0 x with h | h
+  · rw [abs_of_nonneg h]
+  · rw [abs_of_neg h]
+    linarith
 
 theorem neg_le_abs_self (x : ℝ) : -x ≤ |x| := by
-  sorry
+  rcases le_or_gt 0 x with h | h
+  · rw [abs_of_nonneg h]
+    linarith
+  · rw [abs_of_neg h]
 
 theorem abs_add (x y : ℝ) : |x + y| ≤ |x| + |y| := by
-  sorry
+  rw [_root_.abs_le]
+  constructor <;> linarith [_root_.le_abs_self x, _root_.neg_le_abs x, _root_.le_abs_self y, _root_.neg_le_abs y]
 
 theorem lt_abs : x < |y| ↔ x < y ∨ x < -y := by
-  sorry
+  rcases le_or_gt 0 y with h | h
+  · rw [abs_of_nonneg h]
+    constructor
+    · intro h'
+      left
+      exact h'
+    · rintro (h' | h')
+      · exact h'
+      · linarith
+  · rw [abs_of_neg h]
+    constructor
+    · intro h'
+      right
+      exact h'
+    · rintro (h' | h')
+      · linarith
+      · exact h'
 
 theorem abs_lt : |x| < y ↔ -y < x ∧ x < y := by
-  sorry
+  rcases le_or_gt 0 x with h | h
+  · rw [abs_of_nonneg h]
+    constructor
+    · intro h'
+      constructor <;> linarith
+    · rintro ⟨h1, h2⟩
+      exact h2
+  · rw [abs_of_neg h]
+    constructor
+    · intro h'
+      constructor <;> linarith
+    · rintro ⟨h1, h2⟩
+      linarith
 
 end MyAbs
 
@@ -91,23 +126,45 @@ example {m n k : ℕ} (h : m ∣ n ∨ m ∣ k) : m ∣ n * k := by
     apply dvd_mul_right
 
 example {z : ℝ} (h : ∃ x y, z = x ^ 2 + y ^ 2 ∨ z = x ^ 2 + y ^ 2 + 1) : z ≥ 0 := by
-  sorry
+  obtain ⟨a, b, rfl | rfl⟩ := h
+  · nlinarith [sq_nonneg a, sq_nonneg b]
+  · nlinarith [sq_nonneg a, sq_nonneg b]
 
 example {x : ℝ} (h : x ^ 2 = 1) : x = 1 ∨ x = -1 := by
-  sorry
+  have h' : (x - 1) * (x + 1) = 0 := by linear_combination h
+  rcases mul_eq_zero.mp h' with h1 | h1
+  · left
+    linarith
+  · right
+    linarith
 
 example {x y : ℝ} (h : x ^ 2 = y ^ 2) : x = y ∨ x = -y := by
-  sorry
+  have h' : (x - y) * (x + y) = 0 := by linear_combination h
+  rcases mul_eq_zero.mp h' with h1 | h1
+  · left
+    linarith
+  · right
+    linarith
 
 section
 variable {R : Type*} [CommRing R] [IsDomain R]
 variable (x y : R)
 
 example (h : x ^ 2 = 1) : x = 1 ∨ x = -1 := by
-  sorry
+  have h' : (x - 1) * (x + 1) = 0 := by linear_combination h
+  rcases mul_eq_zero.mp h' with h1 | h1
+  · left
+    exact sub_eq_zero.mp h1
+  · right
+    exact eq_neg_of_add_eq_zero_left h1
 
 example (h : x ^ 2 = y ^ 2) : x = y ∨ x = -y := by
-  sorry
+  have h' : (x - y) * (x + y) = 0 := by linear_combination h
+  rcases mul_eq_zero.mp h' with h1 | h1
+  · left
+    exact sub_eq_zero.mp h1
+  · right
+    exact eq_neg_of_add_eq_zero_left h1
 
 end
 
@@ -124,5 +181,15 @@ example (P : Prop) : ¬¬P → P := by
   contradiction
 
 example (P Q : Prop) : P → Q ↔ ¬P ∨ Q := by
-  sorry
+  constructor
+  · intro h
+    by_cases hp : P
+    · right
+      exact h hp
+    · left
+      exact hp
+  · rintro (h | h) hp
+    · exfalso
+      exact h hp
+    · exact h
 

@@ -34,66 +34,117 @@ example : s ⊆ f ⁻¹' (f '' s) := by
   use x, xs
 
 example : f '' s ⊆ v ↔ s ⊆ f ⁻¹' v := by
-  sorry
+  constructor
+  · intro h x xs
+    exact h ⟨x, xs, rfl⟩
+  · rintro h y ⟨x, xs, rfl⟩
+    exact h xs
 
 example (h : Injective f) : f ⁻¹' (f '' s) ⊆ s := by
-  sorry
+  intro x hx
+  rcases hx with ⟨x', xs, e⟩
+  rw [← h e]
+  exact xs
 
 example : f '' (f ⁻¹' u) ⊆ u := by
-  sorry
+  rintro y ⟨x, hx, rfl⟩
+  exact hx
 
 example (h : Surjective f) : u ⊆ f '' (f ⁻¹' u) := by
-  sorry
+  intro y yu
+  rcases h y with ⟨x, rfl⟩
+  exact ⟨x, yu, rfl⟩
 
 example (h : s ⊆ t) : f '' s ⊆ f '' t := by
-  sorry
+  rintro y ⟨x, xs, rfl⟩
+  exact ⟨x, h xs, rfl⟩
 
 example (h : u ⊆ v) : f ⁻¹' u ⊆ f ⁻¹' v := by
-  sorry
+  intro x hx
+  exact h hx
 
 example : f ⁻¹' (u ∪ v) = f ⁻¹' u ∪ f ⁻¹' v := by
-  sorry
+  ext x
+  rfl
 
 example : f '' (s ∩ t) ⊆ f '' s ∩ f '' t := by
-  sorry
+  rintro y ⟨x, ⟨xs, xt⟩, rfl⟩
+  exact ⟨⟨x, xs, rfl⟩, ⟨x, xt, rfl⟩⟩
 
 example (h : Injective f) : f '' s ∩ f '' t ⊆ f '' (s ∩ t) := by
-  sorry
+  rintro y ⟨⟨x1, x1s, e1⟩, ⟨x2, x2t, e2⟩⟩
+  have : x1 = x2 := h (e1.trans e2.symm)
+  rw [← this] at x2t
+  exact ⟨x1, ⟨x1s, x2t⟩, e1⟩
 
 example : f '' s \ f '' t ⊆ f '' (s \ t) := by
-  sorry
+  rintro y ⟨⟨x, xs, rfl⟩, ynt⟩
+  refine ⟨x, ⟨xs, ?_⟩, rfl⟩
+  intro xt
+  exact ynt ⟨x, xt, rfl⟩
 
 example : f ⁻¹' u \ f ⁻¹' v ⊆ f ⁻¹' (u \ v) := by
-  sorry
+  rintro x ⟨xu, xv⟩
+  exact ⟨xu, xv⟩
 
 example : f '' s ∩ v = f '' (s ∩ f ⁻¹' v) := by
-  sorry
+  ext y
+  constructor
+  · rintro ⟨⟨x, xs, rfl⟩, yv⟩
+    exact ⟨x, ⟨xs, yv⟩, rfl⟩
+  · rintro ⟨x, ⟨xs, xv⟩, rfl⟩
+    exact ⟨⟨x, xs, rfl⟩, xv⟩
 
 example : f '' (s ∩ f ⁻¹' u) ⊆ f '' s ∩ u := by
-  sorry
+  rintro y ⟨x, ⟨xs, xu⟩, rfl⟩
+  exact ⟨⟨x, xs, rfl⟩, xu⟩
 
 example : s ∩ f ⁻¹' u ⊆ f ⁻¹' (f '' s ∩ u) := by
-  sorry
+  rintro x ⟨xs, xu⟩
+  exact ⟨⟨x, xs, rfl⟩, xu⟩
 
 example : s ∪ f ⁻¹' u ⊆ f ⁻¹' (f '' s ∪ u) := by
-  sorry
+  rintro x (xs | xu)
+  · left; exact ⟨x, xs, rfl⟩
+  · right; exact xu
 
 variable {I : Type*} (A : I → Set α) (B : I → Set β)
 
 example : (f '' ⋃ i, A i) = ⋃ i, f '' A i := by
-  sorry
+  ext y
+  simp only [mem_image, mem_iUnion]
+  constructor
+  · rintro ⟨x, ⟨i, xAi⟩, rfl⟩
+    exact ⟨i, x, xAi, rfl⟩
+  · rintro ⟨i, x, xAi, rfl⟩
+    exact ⟨x, ⟨i, xAi⟩, rfl⟩
 
 example : (f '' ⋂ i, A i) ⊆ ⋂ i, f '' A i := by
-  sorry
+  rintro y ⟨x, xI, rfl⟩
+  rw [mem_iInter] at xI
+  rw [mem_iInter]
+  intro i
+  exact ⟨x, xI i, rfl⟩
 
 example (i : I) (injf : Injective f) : (⋂ i, f '' A i) ⊆ f '' ⋂ i, A i := by
-  sorry
+  intro y hy
+  rw [mem_iInter] at hy
+  obtain ⟨x, xi, e⟩ := hy i
+  refine ⟨x, ?_, e⟩
+  rw [mem_iInter]
+  intro j
+  obtain ⟨x', xj, e'⟩ := hy j
+  have : x' = x := injf (e'.trans e.symm)
+  rw [← this]
+  exact xj
 
 example : (f ⁻¹' ⋃ i, B i) = ⋃ i, f ⁻¹' B i := by
-  sorry
+  ext x
+  simp only [mem_preimage, mem_iUnion]
 
 example : (f ⁻¹' ⋂ i, B i) = ⋂ i, f ⁻¹' B i := by
-  sorry
+  ext x
+  simp only [mem_preimage, mem_iInter]
 
 example : InjOn f s ↔ ∀ x₁ ∈ s, ∀ x₂ ∈ s, f x₁ = f x₂ → x₁ = x₂ :=
   Iff.refl _
@@ -123,16 +174,37 @@ example : range exp = { y | y > 0 } := by
   rw [exp_log ypos]
 
 example : InjOn sqrt { x | x ≥ 0 } := by
-  sorry
+  intro x xnn y ynn e
+  calc
+    x = sqrt x ^ 2 := (Real.sq_sqrt xnn).symm
+    _ = sqrt y ^ 2 := by rw [e]
+    _ = y := Real.sq_sqrt ynn
 
 example : InjOn (fun x ↦ x ^ 2) { x : ℝ | x ≥ 0 } := by
-  sorry
+  intro x xnn y ynn e
+  have xnn' : 0 ≤ x := xnn
+  have ynn' : 0 ≤ y := ynn
+  have e' : x ^ 2 = y ^ 2 := e
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with h | h
+  · nlinarith
+  · nlinarith
 
 example : sqrt '' { x | x ≥ 0 } = { y | y ≥ 0 } := by
-  sorry
+  ext y
+  constructor
+  · rintro ⟨x, xnn, rfl⟩
+    exact sqrt_nonneg x
+  · intro ynn
+    exact ⟨y ^ 2, sq_nonneg y, Real.sqrt_sq ynn⟩
 
 example : (range fun x ↦ x ^ 2) = { y : ℝ | y ≥ 0 } := by
-  sorry
+  ext y
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact sq_nonneg x
+  · intro ynn
+    exact ⟨sqrt y, Real.sq_sqrt ynn⟩
 
 end
 
@@ -164,10 +236,25 @@ variable (f : α → β)
 open Function
 
 example : Injective f ↔ LeftInverse (inverse f) f :=
-  sorry
+  by
+    constructor
+    · intro h x
+      apply h
+      exact inverse_spec (f x) ⟨x, rfl⟩
+    · intro h x1 x2 e
+      calc
+        x1 = inverse f (f x1) := (h x1).symm
+        _ = inverse f (f x2) := by rw [e]
+        _ = x2 := h x2
 
 example : Surjective f ↔ RightInverse (inverse f) f :=
-  sorry
+  by
+    constructor
+    · intro h y
+      obtain ⟨x, hx⟩ := h y
+      exact inverse_spec y ⟨x, hx⟩
+    · intro h y
+      exact ⟨inverse f y, h y⟩
 
 end
 
@@ -184,9 +271,12 @@ theorem Cantor : ∀ f : α → Set α, ¬Surjective f := by
     have : j ∉ f j := by rwa [h] at h'
     contradiction
   have h₂ : j ∈ S
-  sorry
+  exact h₁
   have h₃ : j ∉ S
-  sorry
+  intro h'
+  apply h₁
+  rw [h]
+  exact h'
   contradiction
 
 -- COMMENTS: TODO: improve this

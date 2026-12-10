@@ -44,7 +44,9 @@ example : s ∩ (t ∪ u) ⊆ s ∩ t ∪ s ∩ u := by
   · right; exact ⟨xs, xu⟩
 
 example : s ∩ t ∪ s ∩ u ⊆ s ∩ (t ∪ u) := by
-  sorry
+  rintro x (⟨xs, xt⟩ | ⟨xs, xu⟩)
+  · exact ⟨xs, Or.inl xt⟩
+  · exact ⟨xs, Or.inr xu⟩
 example : (s \ t) \ u ⊆ s \ (t ∪ u) := by
   intro x xstu
   have xs : x ∈ s := xstu.1.1
@@ -64,7 +66,8 @@ example : (s \ t) \ u ⊆ s \ (t ∪ u) := by
   rintro (xt | xu) <;> contradiction
 
 example : s \ (t ∪ u) ⊆ (s \ t) \ u := by
-  sorry
+  rintro x ⟨xs, xntu⟩
+  exact ⟨⟨xs, fun xt => xntu (Or.inl xt)⟩, fun xu => xntu (Or.inr xu)⟩
 example : s ∩ t = t ∩ s := by
   ext x
   simp only [mem_inter_iff]
@@ -83,18 +86,44 @@ example : s ∩ t = t ∩ s := by
   · rintro x ⟨xt, xs⟩; exact ⟨xs, xt⟩
 
 example : s ∩ t = t ∩ s :=
-    Subset.antisymm sorry sorry
+    Subset.antisymm (fun x ⟨xs, xt⟩ ↦ ⟨xt, xs⟩) (fun x ⟨xt, xs⟩ ↦ ⟨xs, xt⟩)
 example : s ∩ (s ∪ t) = s := by
-  sorry
+  ext x
+  simp only [mem_inter_iff, mem_union]
+  constructor
+  · rintro ⟨xs, _⟩
+    exact xs
+  · intro xs
+    exact ⟨xs, Or.inl xs⟩
 
 example : s ∪ s ∩ t = s := by
-  sorry
+  ext x
+  simp only [mem_union, mem_inter_iff]
+  constructor
+  · rintro (xs | ⟨xs, _⟩)
+    · exact xs
+    · exact xs
+  · intro xs
+    left
+    exact xs
 
 example : s \ t ∪ t = s ∪ t := by
-  sorry
+  ext x
+  simp only [mem_union, mem_diff]
+  constructor
+  · rintro (⟨xs, _⟩ | xt)
+    · left; exact xs
+    · right; exact xt
+  · rintro (xs | xt)
+    · by_cases h : x ∈ t
+      · right; exact h
+      · left; exact ⟨xs, h⟩
+    · right; exact xt
 
 example : s \ t ∪ t \ s = (s ∪ t) \ (s ∩ t) := by
-  sorry
+  ext x
+  simp only [mem_union, mem_diff, mem_inter_iff]
+  tauto
 
 def evens : Set ℕ :=
   { n | Even n }
@@ -115,7 +144,11 @@ example (x : ℕ) : x ∈ (univ : Set ℕ) :=
   trivial
 
 example : { n | Nat.Prime n } ∩ { n | n > 2 } ⊆ { n | ¬Even n } := by
-  sorry
+  rintro n ⟨np, ngt⟩
+  have ngt' : n > 2 := ngt
+  intro ev
+  have := (Nat.Prime.even_iff np).mp ev
+  omega
 
 #print Prime
 
@@ -151,10 +184,12 @@ section
 variable (ssubt : s ⊆ t)
 
 example (h₀ : ∀ x ∈ t, ¬Even x) (h₁ : ∀ x ∈ t, Prime x) : ∀ x ∈ s, ¬Even x ∧ Prime x := by
-  sorry
+  intro x xs
+  exact ⟨h₀ x (ssubt xs), h₁ x (ssubt xs)⟩
 
 example (h : ∃ x ∈ s, ¬Even x ∧ Prime x) : ∃ x ∈ t, Prime x := by
-  sorry
+  rcases h with ⟨x, xs, nx, px⟩
+  exact ⟨x, ssubt xs, px⟩
 
 end
 
@@ -193,7 +228,20 @@ example : (⋂ i, A i ∩ B i) = (⋂ i, A i) ∩ ⋂ i, B i := by
 
 
 example : (s ∪ ⋂ i, A i) = ⋂ i, A i ∪ s := by
-  sorry
+  ext x
+  simp only [mem_union, mem_iInter]
+  constructor
+  · rintro (xs | h) i
+    · right; exact xs
+    · left; exact h i
+  · intro h
+    by_cases xs : x ∈ s
+    · left; exact xs
+    · right
+      intro i
+      rcases h i with hi | hi
+      · exact hi
+      · exact absurd hi xs
 
 def primes : Set ℕ :=
   { x | Nat.Prime x }
@@ -214,7 +262,10 @@ example : (⋂ p ∈ primes, { x | ¬p ∣ x }) ⊆ { x | x = 1 } := by
   apply Nat.exists_prime_and_dvd
 
 example : (⋃ p ∈ primes, { x | x ≤ p }) = univ := by
-  sorry
+  ext x
+  simp only [mem_iUnion, mem_setOf_eq, mem_univ, iff_true, exists_prop]
+  obtain ⟨p, hp, pp⟩ := Nat.exists_infinite_primes x
+  exact ⟨p, pp, hp⟩
 
 end
 
