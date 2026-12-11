@@ -45,18 +45,39 @@ theorem exists_prime_factor {n : Nat} (h : 2 ≤ n) : ∃ p : Nat, p.Prime ∧ p
 theorem primes_infinite : ∀ n, ∃ p > n, Nat.Prime p := by
   intro n
   have : 2 ≤ Nat.factorial n + 1 := by
-    sorry
+    apply two_le
+    · simp
+    · simp
+      induction' n with n ih
+      · simp
+      · simp[Nat.factorial]
+        exact ih
   rcases exists_prime_factor this with ⟨p, pp, pdvd⟩
   refine ⟨p, ?_, pp⟩
   show p > n
   by_contra ple
   push_neg at ple
   have : p ∣ Nat.factorial n := by
-    sorry
+    set m := n - p
+    have : n = m + p := by simp[m]; exact (Nat.sub_eq_iff_eq_add ple).mp rfl
+    --have : p = (p - 1) + 1 := by simp[m]; exact (Nat.sub_eq_iff_eq_add ple).mp rfl
+    rw[this]
+    induction' m with m ih
+    · calc
+        p ∣ p * (p - 1).factorial := by norm_num
+        _ = p.factorial := by refine Nat.mul_factorial_pred ?_; exact Nat.Prime.ne_zero pp
+        _ = (0 + p).factorial := by simp
+    · calc
+        p ∣ (m + p).factorial := ih
+        _ ∣ (m + p + 1) * (m + p).factorial := by norm_num
+        _ = (m + p + 1).factorial := by simp[Nat.factorial]
+        _ = (m + 1 + p).factorial := by rw[Nat.add_assoc,Nat.add_assoc,Nat.add_comm p 1]
   have : p ∣ 1 := by
-    sorry
+    calc
+      p ∣ (n.factorial + 1) - n.factorial := Nat.dvd_sub pdvd this
+      _ = 1 := by simp
   show False
-  sorry
+  exact Nat.Prime.not_dvd_one pp this
 open Finset
 
 section
@@ -89,19 +110,26 @@ section
 variable {α : Type*} [DecidableEq α] (r s t : Finset α)
 
 example : (r ∪ s) ∩ (r ∪ t) = r ∪ s ∩ t := by
-  sorry
+  ext x
+  simp
+  tauto
+
 example : (r \ s) \ t = r \ (s ∪ t) := by
-  sorry
+  ext x
+  simp
+  tauto
 
 end
 
 example (s : Finset ℕ) (n : ℕ) (h : n ∈ s) : n ∣ ∏ i ∈ s, i :=
   Finset.dvd_prod_of_mem _ h
 
+#check Nat.Prime
+
 theorem _root_.Nat.Prime.eq_of_dvd_of_prime {p q : ℕ}
       (prime_p : Nat.Prime p) (prime_q : Nat.Prime q) (h : p ∣ q) :
     p = q := by
-  sorry
+  exact (Nat.prime_dvd_prime_iff_eq prime_p prime_q).mp h
 
 theorem mem_of_dvd_prod_primes {s : Finset ℕ} {p : ℕ} (prime_p : p.Prime) :
     (∀ n ∈ s, Nat.Prime n) → (p ∣ ∏ n ∈ s, n) → p ∈ s := by
@@ -111,7 +139,11 @@ theorem mem_of_dvd_prod_primes {s : Finset ℕ} {p : ℕ} (prime_p : p.Prime) :
     linarith [prime_p.two_le]
   simp [Finset.prod_insert ans, prime_p.dvd_mul] at h₀ h₁
   rw [mem_insert]
-  sorry
+  obtain h | h := h₁
+  · left
+    exact _root_.Nat.Prime.eq_of_dvd_of_prime prime_p h₀.left h
+  · right
+    exact ih h₀.2 h
 example (s : Finset ℕ) (x : ℕ) : x ∈ s.filter Nat.Prime ↔ x ∈ s ∧ x.Prime :=
   mem_filter
 
@@ -125,15 +157,26 @@ theorem primes_infinite' : ∀ s : Finset Nat, ∃ p, Nat.Prime p ∧ p ∉ s :=
     simp [s'_def]
     apply h
   have : 2 ≤ (∏ i ∈ s', i) + 1 := by
-    sorry
+    apply two_le
+    simp
+    simp
+    refine prod_ne_zero_iff.mpr ?_
+    intro a ha
+    exact Nat.Prime.ne_zero (mem_s'.1 ha)
   rcases exists_prime_factor this with ⟨p, pp, pdvd⟩
   have : p ∣ ∏ i ∈ s', i := by
-    sorry
+    have : p ∈ s' := by
+      apply mem_filter.2
+      constructor
+      · exact h p pp
+      · exact pp
+    exact dvd_prod_of_mem (fun i ↦ i) this
   have : p ∣ 1 := by
     convert Nat.dvd_sub pdvd this
     simp
   show False
-  sorry
+  exact Nat.Prime.not_dvd_one pp this
+
 theorem bounded_of_ex_finset (Q : ℕ → Prop) :
     (∃ s : Finset ℕ, ∀ k, Q k → k ∈ s) → ∃ n, ∀ k, Q k → k < n := by
   rintro ⟨s, hs⟩
@@ -171,7 +214,13 @@ theorem two_le_of_mod_4_eq_3 {n : ℕ} (h : n % 4 = 3) : 2 ≤ n := by
       norm_num at h
 
 theorem aux {m n : ℕ} (h₀ : m ∣ n) (h₁ : 2 ≤ m) (h₂ : m < n) : n / m ∣ n ∧ n / m < n := by
-  sorry
+  constructor
+  · exact Nat.div_dvd_of_dvd h₀
+  · refine Nat.div_lt_self ?_ h₁
+    calc
+      0 < 2 := by simp
+      _ ≤ m := h₁
+      _ < n := h₂
 theorem exists_prime_factor_mod_4_eq_3 {n : Nat} (h : n % 4 = 3) :
     ∃ p : Nat, p.Prime ∧ p ∣ n ∧ p % 4 = 3 := by
   by_cases np : n.Prime
@@ -190,8 +239,33 @@ theorem exists_prime_factor_mod_4_eq_3 {n : Nat} (h : n % 4 = 3) :
     apply mod_4_eq_3_or_mod_4_eq_3
     rw [neq, h]
   rcases this with h1 | h1
-  . sorry
-  . sorry
+  . by_cases mp : m.Prime
+    · use m
+    · obtain ⟨p, hp⟩ := ih m mltn h1 mp
+      use p
+      constructor
+      · exact hp.1
+      · constructor
+        · calc
+            p ∣ m := hp.2.1
+            _ ∣ n := mdvdn
+        · exact hp.2.2
+  . by_cases mp : (n / m).Prime
+    · use (n / m)
+      constructor
+      · exact mp
+      · constructor
+        · exact (aux mdvdn mge2 mltn).1
+        · exact h1
+    · obtain ⟨p, hp⟩ := ih (n / m) ((aux mdvdn mge2 mltn).2) h1 mp
+      use p
+      constructor
+      · exact hp.1
+      · constructor
+        · calc
+            p ∣ n / m := hp.2.1
+            _ ∣ n := (aux mdvdn mge2 mltn).1
+        · exact hp.2.2
 example (m n : ℕ) (s : Finset ℕ) (h : m ∈ erase s n) : m ≠ n ∧ m ∈ s := by
   rwa [mem_erase] at h
 
@@ -211,17 +285,37 @@ theorem primes_mod_4_eq_3_infinite : ∀ n, ∃ p > n, Nat.Prime p ∧ p % 4 = 3
     exact ⟨p, pltn, pp, p4⟩
   rcases this with ⟨s, hs⟩
   have h₁ : ((4 * ∏ i ∈ erase s 3, i) + 3) % 4 = 3 := by
-    sorry
+    simp
   rcases exists_prime_factor_mod_4_eq_3 h₁ with ⟨p, pp, pdvd, p4eq⟩
-  have ps : p ∈ s := by
-    sorry
+  have ps : p ∈ s := (hs p).1 ⟨pp, p4eq⟩
   have pne3 : p ≠ 3 := by
-    sorry
+    by_contra h
+    simp[h] at pdvd
+    have : ¬ (3 ∣ 4 * ∏ i ∈ s.erase 3, i) := by
+      refine Nat.Prime.not_dvd_mul ?_ ?_ ?_
+      · norm_num
+      · norm_num
+      · refine Prime.not_dvd_finset_prod ?_ ?_
+        · refine Nat.prime_iff.mp ?_
+          norm_num
+        · intro a ha
+          have : Nat.Prime a := ((hs a).2 (mem_of_mem_erase ha)).1
+          by_contra h
+          have := _root_.Nat.Prime.eq_of_dvd_of_prime (by norm_num) this h
+          simp[this] at ha
+    exact this pdvd
   have : p ∣ 4 * ∏ i ∈ erase s 3, i := by
-    sorry
+    have : p ∣ ∏ i ∈ s.erase 3, i := by
+      apply dvd_prod_of_mem (fun i ↦ i)
+      simp
+      exact ⟨pne3,ps⟩
+    calc
+      p ∣ ∏ i ∈ s.erase 3, i := this
+      _ ∣ 4 * ∏ i ∈ s.erase 3, i := by norm_num
   have : p ∣ 3 := by
-    sorry
+    calc
+      p ∣ (4 * ∏ i ∈ s.erase 3, i + 3) - (4 * ∏ i ∈ s.erase 3, i) := Nat.dvd_sub pdvd this
+      _ = 3 := by simp
   have : p = 3 := by
-    sorry
+    exact _root_.Nat.Prime.eq_of_dvd_of_prime pp (by norm_num) this
   contradiction
-
